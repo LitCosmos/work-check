@@ -155,6 +155,27 @@
 
   footer { text-align: center; color: #b9b0a6; font-size: 12px; margin-top: 26px; line-height: 1.8; }
 
+  .tpl-chip.manage { padding: 6px 8px; }
+  .tpl-label { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tpl-mv, .tpl-act { border: none; background: #fff; color: #c25e1f; width: 26px; height: 26px; border-radius: 8px; font-size: 12px; cursor: pointer; flex-shrink: 0; padding: 0; line-height: 1; }
+  .tpl-mv { color: #999; }
+  .tpl-mv:active, .tpl-act:active { transform: scale(.88); }
+  .tpl-head-btns { display: flex; gap: 8px; }
+
+  .chart-card { background: #fff; border-radius: 16px; padding: 13px 12px; box-shadow: 0 3px 10px rgba(0,0,0,.05); margin-top: 14px; }
+  .chart-title { font-size: 13px; color: #8a8a8f; font-weight: 600; margin-bottom: 10px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
+  .bc-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .bc-bar { width: 60%; background: #ffc49b; border-radius: 4px 4px 0 0; min-height: 2px; transition: height .3s; }
+  .bc-col.today .bc-bar { background: #ff7a45; }
+  .bc-label { font-size: 9px; color: #a0a0a6; margin-top: 4px; white-space: nowrap; }
+  .bc-label.hide { visibility: hidden; }
+
+  .remind-card { margin-top: 14px; }
+  .remind-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .remind-row input[type=time] { border: 1.5px solid #e6e6e8; border-radius: 10px; padding: 9px 10px; font-size: 15px; outline: none; }
+  .remind-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #555; margin-top: 10px; cursor: pointer; }
+  .remind-check input { width: 18px; height: 18px; accent-color: #ff7a45; }
   @media (max-width: 400px) {
     .app { padding-left: 10px; padding-right: 10px; }
     .cal-day { min-height: 48px; }
@@ -192,6 +213,7 @@
       <span><i class="lg none"></i>无任务</span>
       <span><i class="lg today"></i>今天</span>
     </div>
+    <div class="chart-card" id="monthChart"></div>
   </section>
 
   <!-- 周视图 -->
@@ -203,6 +225,7 @@
     </div>
     <div class="card week-stats" id="weekStats"></div>
     <div class="week-grid" id="weekGrid"></div>
+    <div class="chart-card" id="weekChart"></div>
   </section>
 
   <!-- 单日视图 -->
@@ -238,8 +261,12 @@
     <div class="form-card tpl-card">
       <div class="tpl-head">
         <span class="tpl-title">⭐ 常用任务（点一下直接添加）</span>
-        <button class="btn-mini" id="saveTpl" type="button">＋ 把上面内容存为常用</button>
+        <span class="tpl-head-btns">
+          <button class="btn-mini" id="tplManage" type="button">✎ 管理</button>
+          <button class="btn-mini" id="saveTpl" type="button">＋ 存为常用</button>
+        </span>
       </div>
+      <div class="tpl-hint" id="tplManageHint" hidden>管理模式：▲▼ 排序 · ✎ 编辑 · ✕ 删除，点「完成」退出</div>
       <div class="tpl-list" id="tplList"></div>
     </div>
 
@@ -256,6 +283,17 @@
       <input type="file" id="importInput" accept="application/json,.json" hidden>
     </div>
     <div class="data-tip">换手机或担心数据丢失前，先「导出备份」保存好文件；换好设备后「导入备份」即可恢复</div>
+  </div>
+
+  <div class="card remind-card">
+    <div class="data-title">🔔 每日提醒</div>
+    <div class="remind-row">
+      <input type="time" id="remindTime" value="21:00">
+      <button class="btn-mini" id="remindSave" type="button">保存</button>
+      <button class="btn-mini" id="remindTest" type="button">测试</button>
+    </div>
+    <label class="remind-check"><input type="checkbox" id="remindToggle"> 开启每日提醒</label>
+    <div class="data-tip">开启后每天到点发通知提醒打卡；「测试」可立即发一条试试</div>
   </div>
 
   <footer>点「日历」看每月 · 点「周」看每周 · 数据保存在本机浏览器</footer>
@@ -325,12 +363,18 @@
   if (!templates || !Array.isArray(templates)) templates = [];
   function saveTpl(){ storeJSON(TPL_KEY, templates); }
 
+  var REMINDER_KEY = 'worklog_reminder_v1';
+  var reminder = loadJSON(REMINDER_KEY);
+  if (!reminder || typeof reminder !== 'object') reminder = { enabled: false, time: '21:00' };
+  var reminderTimer = null;
+
   var now = new Date();
   var currentDate = todayStr();
   var viewMonth = { y: now.getFullYear(), m: now.getMonth() };
   var viewWeekStart = startOfWeek(todayStr());
   var view = 'month';
-  var editId = null;
+  var editCtx = null;
+  var manageTpl = false;
 
   var $ = function(id){ return document.getElementById(id); };
   var els = {
@@ -341,7 +385,10 @@
     dateLabel: $('dateLabel'), todayBadge: $('todayBadge'),
     statCount: $('statCount'), statWork: $('statWork'), statStreak: $('statStreak'), bar: $('bar'),
     taskList: $('taskList'), emptyState: $('emptyState'),
-    tplList: $('tplList'),
+    tplList: $('tplList'), tplManage: $('tplManage'), tplManageHint: $('tplManageHint'),
+    monthChart: $('monthChart'), weekChart: $('weekChart'),
+    remindTime: $('remindTime'), remindToggle: $('remindToggle'),
+    remindSave: $('remindSave'), remindTest: $('remindTest'),
     editModal: $('editModal')
   };
 
@@ -410,7 +457,15 @@
   }
 
   function renderList(){
-    var tasks = tasksOf(currentDate);
+    var all = tasksOf(currentDate);
+    var indexed = all.map(function(t, i){ return { t: t, i: i }; });
+    indexed.sort(function(a, b){
+      var da = a.t.done ? 1 : 0;
+      var db = b.t.done ? 1 : 0;
+      if (da !== db) return da - db;
+      return a.i - b.i;
+    });
+    var tasks = indexed.map(function(x){ return x.t; });
     els.taskList.innerHTML = '';
     els.emptyState.style.display = tasks.length ? 'none' : 'block';
     tasks.forEach(function(t){
@@ -435,16 +490,26 @@
   function renderTpl(){
     els.tplList.innerHTML = '';
     if (!templates.length){
-      els.tplList.innerHTML = '<span class="tpl-hint">还没有常用任务～ 先填好上方内容，点「＋ 把上面内容存为常用」</span>';
+      els.tplList.innerHTML = '<span class="tpl-hint">还没有常用任务～ 先填好上方内容，点「＋ 存为常用」</span>';
       return;
     }
+    els.tplManage.textContent = manageTpl ? '完成' : '✎ 管理';
+    els.tplManageHint.hidden = !manageTpl;
     templates.forEach(function(tp, idx){
       var label = tp.name + (tp.amount > 0 ? '（' + trimNum(tp.amount) + (tp.unit ? ' ' + tp.unit : '') + '）' : '');
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'tpl-chip';
+      var chip = document.createElement('div');
+      chip.className = 'tpl-chip' + (manageTpl ? ' manage' : '');
       chip.setAttribute('data-idx', idx);
-      chip.innerHTML = '<span>' + esc(label) + '</span><span class="tpl-del" data-idx="' + idx + '">✕</span>';
+      if (manageTpl){
+        chip.innerHTML =
+          '<button type="button" class="tpl-mv" data-act="up" data-idx="' + idx + '">▲</button>' +
+          '<span class="tpl-label">' + esc(label) + '</span>' +
+          '<button type="button" class="tpl-mv" data-act="down" data-idx="' + idx + '">▼</button>' +
+          '<button type="button" class="tpl-act" data-act="edit" data-idx="' + idx + '">✎</button>' +
+          '<button type="button" class="tpl-act" data-act="del" data-idx="' + idx + '">✕</button>';
+      } else {
+        chip.innerHTML = '<span class="tpl-label">' + esc(label) + '</span><span class="tpl-del" data-act="del" data-idx="' + idx + '">✕</span>';
+      }
       els.tplList.appendChild(chip);
     });
   }
@@ -491,6 +556,7 @@
       html += dayCell(dateStrOf(viewMonth.y, viewMonth.m, d2), d2, false);
     }
     els.calGrid.innerHTML = html;
+    renderMonthChart();
   }
 
   // ---------- 周视图 ----------
@@ -556,8 +622,58 @@
       grid += weekDayCard(addDays(viewWeekStart, j));
     }
     els.weekGrid.innerHTML = grid;
+    renderWeekChart();
   }
 
+  // ---------- 统计图表 ----------
+  function barChartHTML(items){
+    var max = 1;
+    items.forEach(function(it){ if (it.value > max) max = it.value; });
+    var html = '<div class="bar-chart">';
+    items.forEach(function(it){
+      var h = it.value > 0 ? Math.max(8, Math.round(it.value / max * 100)) : 0;
+      html += '<div class="bc-col' + (it.today ? ' today' : '') + '" title="' + esc(it.label) + '：完成 ' + it.value + ' 项">' +
+        '<div class="bc-bar" style="height:' + h + '%"></div>' +
+        '<div class="bc-label' + (it.showLabel ? '' : ' hide') + '">' + esc(it.label) + '</div>' +
+      '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderMonthChart(){
+    var daysInMonth = new Date(viewMonth.y, viewMonth.m + 1, 0).getDate();
+    var items = [];
+    for (var d = 1; d <= daysInMonth; d++){
+      var ds = dateStrOf(viewMonth.y, viewMonth.m, d);
+      var done = 0;
+      tasksOf(ds).forEach(function(t){ if (t.done) done++; });
+      items.push({
+        label: String(d),
+        value: done,
+        today: ds === todayStr(),
+        showLabel: (d % 5 === 1 || d === daysInMonth)
+      });
+    }
+    els.monthChart.innerHTML = '<div class="chart-title">📊 本月每日完成趋势</div>' + barChartHTML(items);
+  }
+
+  function renderWeekChart(){
+    var items = [];
+    for (var i = 0; i < 7; i++){
+      var ds = addDays(viewWeekStart, i);
+      var done = 0;
+      tasksOf(ds).forEach(function(t){ if (t.done) done++; });
+      var d = parseDate(ds);
+      items.push({
+        label: '周' + weekdayCN(d.getDay()),
+        value: done,
+        today: ds === todayStr(),
+        showLabel: true
+      });
+    }
+    els.weekChart.innerHTML = '<div class="chart-title">📊 本周每日完成</div>' + barChartHTML(items);
+  }
   // ---------- 渲染 ----------
   function render(){
     els.tabMonth.classList.toggle('active', view === 'month');
@@ -651,34 +767,62 @@
       return;
     }
     if (target.classList.contains('edit-btn') || target.classList.contains('task-info')){
-      var tid = target.getAttribute('data-id');
-      var t = findTask(tid);
-      if (!t) return;
-      editId = tid;
-      $('editName').value = t.name;
-      $('editAmount').value = t.amount;
-      $('editUnit').value = t.unit;
-      els.editModal.hidden = false;
+      openEdit('task', target.getAttribute('data-id'));
     }
   });
 
   // 编辑弹窗
   $('editCancel').addEventListener('click', function(){ els.editModal.hidden = true; });
   els.editModal.addEventListener('click', function(e){ if (e.target === els.editModal) els.editModal.hidden = true; });
+  function openEdit(type, id){
+    var t = null;
+    if (type === 'task'){
+      t = findTask(id);
+      if (!t) return;
+      editCtx = { type: 'task', id: id };
+    } else {
+      var idx = parseInt(id, 10);
+      if (isNaN(idx) || !templates[idx]) return;
+      t = templates[idx];
+      editCtx = { type: 'tpl', idx: idx };
+    }
+    document.querySelector('#editModal h3').textContent = (type === 'task') ? '✏️ 编辑任务' : '✏️ 编辑常用任务';
+    $('editName').value = t.name;
+    $('editAmount').value = t.amount;
+    $('editUnit').value = t.unit;
+    els.editModal.hidden = false;
+    setTimeout(function(){ $('editName').focus(); }, 50);
+  }
+
   $('editSave').addEventListener('click', function(){
-    var t = findTask(editId);
-    if (!t){ els.editModal.hidden = true; return; }
+    if (!editCtx){ els.editModal.hidden = true; return; }
     var name = $('editName').value.trim();
     if (!name){ $('editName').focus(); return; }
-    t.name = name;
-    t.amount = parseFloat($('editAmount').value) || 0;
-    t.unit = $('editUnit').value.trim();
-    saveStore();
-    renderDay();
+    var amount = parseFloat($('editAmount').value) || 0;
+    var unit = $('editUnit').value.trim();
+    if (editCtx.type === 'task'){
+      var t = findTask(editCtx.id);
+      if (!t){ els.editModal.hidden = true; return; }
+      t.name = name; t.amount = amount; t.unit = unit;
+      saveStore();
+      renderDay();
+    } else {
+      if (!templates[editCtx.idx]){ els.editModal.hidden = true; return; }
+      templates[editCtx.idx].name = name;
+      templates[editCtx.idx].amount = amount;
+      templates[editCtx.idx].unit = unit;
+      saveTpl();
+      renderTpl();
+    }
     els.editModal.hidden = true;
   });
 
   // 常用任务
+  $('tplManage').addEventListener('click', function(){
+    manageTpl = !manageTpl;
+    renderTpl();
+  });
+
   $('saveTpl').addEventListener('click', function(){
     var name = $('nameInput').value.trim();
     if (!name){ $('nameInput').focus(); alert('请先在上方填写工作内容，再保存为常用任务'); return; }
@@ -693,14 +837,25 @@
   });
 
   els.tplList.addEventListener('click', function(e){
-    var del = e.target.closest('.tpl-del');
-    if (del){
-      var idx = parseInt(del.getAttribute('data-idx'), 10);
-      if (!isNaN(idx) && templates[idx]) templates.splice(idx, 1);
-      saveTpl();
-      renderTpl();
+    var actEl = e.target.closest('[data-act]');
+    if (actEl){
+      var act = actEl.getAttribute('data-act');
+      var idx = parseInt(actEl.getAttribute('data-idx'), 10);
+      if (isNaN(idx) || !templates[idx]) return;
+      if (act === 'del'){
+        templates.splice(idx, 1);
+        saveTpl();
+        renderTpl();
+      } else if (act === 'up'){
+        if (idx > 0){ var tmp = templates.splice(idx, 1)[0]; templates.splice(idx - 1, 0, tmp); saveTpl(); renderTpl(); }
+      } else if (act === 'down'){
+        if (idx < templates.length - 1){ var tmp2 = templates.splice(idx, 1)[0]; templates.splice(idx + 1, 0, tmp2); saveTpl(); renderTpl(); }
+      } else if (act === 'edit'){
+        openEdit('tpl', idx);
+      }
       return;
     }
+    if (manageTpl) return;
     var chip = e.target.closest('.tpl-chip');
     if (chip){
       var ci = parseInt(chip.getAttribute('data-idx'), 10);
@@ -829,6 +984,84 @@
   els.dateLabel.addEventListener('dblclick', function(){ currentDate = todayStr(); renderDay(); });
   els.weekLabel.addEventListener('dblclick', function(){ viewWeekStart = startOfWeek(todayStr()); renderWeek(); });
 
+  // ---------- 每日提醒 ----------
+  function requestNotif(cb){
+    try {
+      var pr = Notification.requestPermission();
+      if (pr && typeof pr.then === 'function'){ pr.then(cb); }
+      else { cb(Notification.permission); }
+    } catch(e){ cb(Notification.permission); }
+  }
+
+  function notifyRemind(){
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    var tasks = tasksOf(todayStr());
+    var done = 0;
+    tasks.forEach(function(t){ if (t.done) done++; });
+    var msg = done > 0 ? '今天已完成 ' + done + ' 项，记得导出备份哦～' : '今天还没打卡，快来记录一下吧！';
+    try {
+      var n = new Notification('📋 工作打卡提醒', { body: msg, icon: 'icon-192.png' });
+      n.onclick = function(){ window.focus(); n.close(); };
+    } catch(e){}
+  }
+
+  function scheduleReminder(){
+    if (!reminder.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+    var parts = (reminder.time || '21:00').split(':');
+    var now = new Date();
+    var target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +parts[0] || 0, +parts[1] || 0, 0, 0);
+    if (target.getTime() <= now.getTime()) target = new Date(target.getTime() + 86400000);
+    clearTimeout(reminderTimer);
+    reminderTimer = setTimeout(function(){
+      notifyRemind();
+      scheduleReminder();
+    }, target.getTime() - now.getTime());
+  }
+
+  els.remindTime.value = reminder.time || '21:00';
+  els.remindToggle.checked = !!reminder.enabled;
+  els.remindToggle.addEventListener('change', function(){
+    if (els.remindToggle.checked){
+      if (!('Notification' in window)){
+        alert('当前浏览器不支持通知功能');
+        els.remindToggle.checked = false;
+        return;
+      }
+      if (Notification.permission === 'default'){
+        requestNotif(function(p){
+          if (p === 'granted'){ reminder.enabled = true; storeJSON(REMINDER_KEY, reminder); scheduleReminder(); }
+          else { alert('未允许通知权限，请在浏览器设置里允许「工作打卡」的通知后再开启'); els.remindToggle.checked = false; }
+        });
+      } else if (Notification.permission === 'granted'){
+        reminder.enabled = true; storeJSON(REMINDER_KEY, reminder); scheduleReminder();
+      } else {
+        alert('通知权限被拒绝了，请在浏览器设置里允许「工作打卡」的通知后再开启');
+        els.remindToggle.checked = false;
+      }
+    } else {
+      reminder.enabled = false;
+      storeJSON(REMINDER_KEY, reminder);
+      clearTimeout(reminderTimer);
+    }
+  });
+  els.remindSave.addEventListener('click', function(){
+    reminder.time = els.remindTime.value || '21:00';
+    storeJSON(REMINDER_KEY, reminder);
+    if (reminder.enabled) scheduleReminder();
+    alert('提醒时间已保存：每天 ' + reminder.time + ' 提醒' + (reminder.enabled ? '' : '（还没开启提醒）'));
+  });
+  els.remindTest.addEventListener('click', function(){
+    if (!('Notification' in window)){ alert('当前浏览器不支持通知功能'); return; }
+    if (Notification.permission === 'granted'){ notifyRemind(); }
+    else {
+      requestNotif(function(p){
+        if (p === 'granted') notifyRemind();
+        else alert('未允许通知权限，请在浏览器设置里允许通知');
+      });
+    }
+  });
+
+  scheduleReminder();
   // ---------- PWA 离线支持 ----------
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
     window.addEventListener('load', function(){
