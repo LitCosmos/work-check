@@ -1,4 +1,4 @@
-var CACHE = 'worklog-v1';
+var CACHE = 'worklog-v2';
 var ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,22 @@ self.addEventListener('activate', function(e){
 
 self.addEventListener('fetch', function(e){
   if (e.request.method !== 'GET') return;
+
+  // 页面导航：优先网络，失败再用缓存（保证更新后能拿到新版本）
+  if (e.request.mode === 'navigate'){
+    e.respondWith(
+      fetch(e.request).then(function(res){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
+        return res;
+      }).catch(function(){
+        return caches.match(e.request).then(function(r){ return r || caches.match('./index.html'); });
+      })
+    );
+    return;
+  }
+
+  // 静态资源：缓存优先，离线可用
   e.respondWith(
     caches.match(e.request).then(function(r){
       return r || fetch(e.request).then(function(res){

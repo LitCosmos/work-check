@@ -24,20 +24,20 @@
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   h1 { font-size: 20px; letter-spacing: 1px; }
   .tabs { display: flex; background: #fff; border-radius: 999px; padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-  .tab { border: none; background: transparent; padding: 8px 18px; border-radius: 999px; font-size: 14px; color: #8a8a8f; cursor: pointer; transition: .2s; }
+  .tab { border: none; background: transparent; padding: 8px 16px; border-radius: 999px; font-size: 14px; color: #8a8a8f; cursor: pointer; transition: .2s; }
   .tab.active { background: #ff7a45; color: #fff; font-weight: 600; }
 
   .date-row { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 14px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.05); margin-bottom: 14px; }
   .nav-btn { border: none; background: #f4f4f5; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; font-size: 20px; color: #555; transition: .2s; }
   .nav-btn:hover { background: #e7e7e9; }
   .nav-btn:active { transform: scale(.94); }
-  #monthLabel { font-weight: 700; font-size: 17px; }
-  #dateLabel { font-weight: 700; font-size: 16px; }
+  #monthLabel, #weekLabel, #dateLabel { font-weight: 700; font-size: 16px; }
+  #dateLabelWrap { text-align: center; }
   #todayBadge { font-size: 12px; color: #fff; background: #ff7a45; padding: 2px 9px; border-radius: 999px; margin-left: 8px; display: none; }
 
   .card { background: #fff; border-radius: 16px; padding: 13px 16px; box-shadow: 0 3px 10px rgba(0,0,0,.05); }
-  .month-stats { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 13px; color: #777; flex-wrap: wrap; }
-  .month-stats b { color: #ff7a45; font-size: 16px; margin: 0 2px; }
+  .month-stats, .week-stats { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 13px; color: #777; flex-wrap: wrap; text-align: center; line-height: 1.7; }
+  .month-stats b, .week-stats b { color: #ff7a45; font-size: 16px; margin: 0 2px; }
 
   .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; color: #a0a0a6; font-size: 12px; margin-bottom: 6px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
@@ -64,53 +64,102 @@
   .lg.none { background: #fff; border: 1px solid #e6e6e8; }
   .lg.today { background: #fff; box-shadow: 0 0 0 1.5px #ff7a45; }
 
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .week-day {
+    border: none; background: #fff; border-radius: 12px; min-height: 98px; padding: 7px 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04); cursor: pointer; user-select: none; transition: transform .1s;
+  }
+  .week-day:active { transform: scale(.92); }
+  .wd-name { font-size: 11px; color: #a0a0a6; }
+  .wd-num { font-size: 13px; font-weight: 700; color: #444; text-align: center; line-height: 1.3; }
+  .wd-today { display: block; font-size: 9px; color: #ff7a45; font-weight: 700; }
+  .wd-bar { width: 78%; height: 5px; background: #f0f0f2; border-radius: 999px; overflow: hidden; }
+  .wd-bar i { display: block; height: 100%; width: 0; background: #ff7a45; border-radius: 999px; }
+  .wd-count { font-size: 11px; color: #8a8a8f; font-weight: 600; }
+  .week-day.all { background: #e7f8ee; }
+  .week-day.all .wd-bar i { background: #34c759; }
+  .week-day.partial { background: #fff3e6; }
+  .week-day.today { box-shadow: 0 0 0 2px #ff7a45; }
+
   .stats { background: linear-gradient(135deg, #ff9a5c, #ff6b6b); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 22px rgba(255,107,107,.28); }
   .stats .big { font-size: 15px; opacity: .92; margin-bottom: 4px; }
   .stats .count { font-size: 30px; font-weight: 800; }
   .stats .count small { font-size: 15px; font-weight: 600; opacity: .9; }
   #statWork { margin-top: 6px; font-size: 13px; opacity: .95; }
+  #statStreak { margin-top: 8px; font-size: 13px; font-weight: 700; opacity: .95; }
   .bar-wrap { background: rgba(255,255,255,.32); height: 8px; border-radius: 999px; overflow: hidden; margin-top: 12px; }
   .bar { height: 100%; width: 0; background: #fff; border-radius: 999px; transition: width .3s ease; }
 
-  .form-card { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.05); margin-bottom: 18px; }
+  .form-card { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.05); margin-bottom: 14px; }
   .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .form-row input[type=text], .form-row input[type=number] {
-    border: 1.5px solid #e6e6e8; border-radius: 12px; padding: 12px; font-size: 16px; outline: none; transition: .2s;
+  .form-row input[type=text], .form-row input[type=number], .modal input[type=text], .modal input[type=number] {
+    border: 1.5px solid #e6e6e8; border-radius: 12px; padding: 12px; font-size: 16px; outline: none; transition: .2s; width: 100%;
   }
-  .form-row input[type=text]:focus, .form-row input[type=number]:focus { border-color: #ff9a5c; }
-  #nameInput { flex: 2; min-width: 160px; }
+  .form-row input[type=text]:focus, .form-row input[type=number]:focus, .modal input:focus { border-color: #ff9a5c; }
+  #nameInput { flex: 2; min-width: 150px; }
   #amountInput { flex: 1; min-width: 70px; }
   #unitInput { flex: 1; min-width: 90px; }
-  .btn-add { background: #ff7a45; color: #fff; border: none; border-radius: 12px; padding: 12px 22px; font-size: 16px; cursor: pointer; transition: .2s; }
+  .btn-add { background: #ff7a45; color: #fff; border: none; border-radius: 12px; padding: 12px 20px; font-size: 16px; cursor: pointer; transition: .2s; }
   .btn-add:hover { background: #f2662e; }
   .btn-add:active { transform: scale(.96); }
 
+  .tpl-card { padding-top: 12px; }
+  .tpl-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tpl-title { font-size: 13px; color: #8a8a8f; font-weight: 600; }
+  .btn-mini { background: #fff; color: #666; border: 1.5px solid #e6e6e8; border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; transition: .2s; }
+  .btn-mini:hover { border-color: #ff9a5c; color: #ff7a45; }
+  .btn-mini:active { transform: scale(.96); }
+  .tpl-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tpl-chip {
+    border: 1px solid #ffd9bd; background: #fff7ed; color: #c25e1f; border-radius: 999px;
+    padding: 8px 12px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s;
+  }
+  .tpl-chip:active { transform: scale(.94); }
+  .tpl-del { color: #ff9a5c; font-weight: 700; font-size: 13px; padding: 0 2px; }
+  .tpl-hint { font-size: 12px; color: #b0a59a; }
+
   .section-title { font-size: 14px; color: #8a8a8f; margin: 4px 2px 10px; }
 
-  .task { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.05); transition: .2s; }
+  .task { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 13px 12px; margin-bottom: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.05); transition: .2s; }
   .task:hover { box-shadow: 0 5px 16px rgba(0,0,0,.08); }
   .task.done { opacity: .72; }
   .task.done .task-name { text-decoration: line-through; color: #9b9b9b; }
   .check { width: 24px; height: 24px; accent-color: #34c759; cursor: pointer; flex-shrink: 0; }
-  .task-info { flex: 1; min-width: 0; }
+  .task-info { flex: 1; min-width: 0; cursor: pointer; }
   .task-name { font-weight: 600; font-size: 15px; word-break: break-all; }
   .task-meta { font-size: 12px; color: #a0a0a6; margin-top: 3px; }
   .task-meta .pct-val { color: #ff7a45; font-weight: 700; }
   .task-meta .pct-val.full { color: #34c759; }
   .progress-ctl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  input[type=range] { width: 120px; height: 28px; accent-color: #ff7a45; cursor: pointer; }
-  .del-btn { background: none; border: none; color: #d0d0d4; font-size: 20px; cursor: pointer; flex-shrink: 0; line-height: 1; padding: 6px; border-radius: 10px; transition: .2s; }
+  input[type=range] { width: 108px; height: 28px; accent-color: #ff7a45; cursor: pointer; }
+  .edit-btn, .del-btn { background: none; border: none; color: #d0d0d4; font-size: 18px; cursor: pointer; flex-shrink: 0; line-height: 1; padding: 6px; border-radius: 10px; transition: .2s; }
+  .edit-btn:hover { color: #ff7a45; background: #fff3e6; }
   .del-btn:hover { color: #e5484d; background: #fdecec; }
 
   .empty { border: 2px dashed #e3d9ce; border-radius: 16px; color: #b5a89a; text-align: center; padding: 34px 16px; font-size: 14px; line-height: 1.8; }
+
+  .data-card { margin-top: 18px; }
+  .data-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .data-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .data-tip { font-size: 12px; color: #a0a0a6; margin-top: 8px; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal { background: #fff; border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .modal h3 { font-size: 16px; margin-bottom: 14px; }
+  .modal .form-row { margin-bottom: 10px; }
+  .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .modal-btns .btn-cancel { background: #f4f4f5; color: #666; border: none; border-radius: 12px; padding: 10px 18px; font-size: 15px; cursor: pointer; }
+  .modal-btns .btn-add { padding: 10px 20px; font-size: 15px; }
 
   footer { text-align: center; color: #b9b0a6; font-size: 12px; margin-top: 26px; line-height: 1.8; }
 
   @media (max-width: 400px) {
     .app { padding-left: 10px; padding-right: 10px; }
     .cal-day { min-height: 48px; }
-    .tab { padding: 8px 14px; }
-    input[type=range] { width: 92px; }
+    .week-day { min-height: 86px; }
+    .tab { padding: 8px 12px; }
+    input[type=range] { width: 84px; }
   }
 </style>
 </head>
@@ -120,10 +169,10 @@
     <h1>📋 工作打卡</h1>
     <div class="tabs">
       <button class="tab active" id="tabMonth" type="button">日历</button>
+      <button class="tab" id="tabWeek" type="button">周</button>
       <button class="tab" id="tabDay" type="button">今日</button>
     </div>
   </header>
-
   <!-- 月历视图 -->
   <section id="monthView">
     <div class="date-row">
@@ -144,11 +193,22 @@
     </div>
   </section>
 
+  <!-- 周视图 -->
+  <section id="weekView" hidden>
+    <div class="date-row">
+      <button class="nav-btn" id="prevWeek" type="button" title="上一周">‹</button>
+      <span id="weekLabel"></span>
+      <button class="nav-btn" id="nextWeek" type="button" title="下一周">›</button>
+    </div>
+    <div class="card week-stats" id="weekStats"></div>
+    <div class="week-grid" id="weekGrid"></div>
+  </section>
+
   <!-- 单日视图 -->
   <section id="dayView" hidden>
     <div class="date-row">
       <button class="nav-btn" id="prevDay" type="button" title="前一天">‹</button>
-      <div>
+      <div id="dateLabelWrap">
         <span id="dateLabel"></span>
         <span id="todayBadge">今天</span>
       </div>
@@ -159,6 +219,7 @@
       <div class="big">今日完成</div>
       <div class="count"><span id="statCount">0 / 0</span> <small>项</small></div>
       <div id="statWork"></div>
+      <div id="statStreak"></div>
       <div class="bar-wrap"><div class="bar" id="bar"></div></div>
     </div>
 
@@ -173,18 +234,55 @@
       </form>
     </div>
 
+    <div class="form-card tpl-card">
+      <div class="tpl-head">
+        <span class="tpl-title">⭐ 常用任务（点一下直接添加）</span>
+        <button class="btn-mini" id="saveTpl" type="button">＋ 把上面内容存为常用</button>
+      </div>
+      <div class="tpl-list" id="tplList"></div>
+    </div>
+
     <div class="section-title">今日任务</div>
     <div id="taskList"></div>
     <div class="empty" id="emptyState">还没有任务～<br>在上方输入工作内容和工作量，点「添加」开始打卡吧</div>
   </section>
 
-  <footer>点「日历」看每月打卡情况 · 数据保存在本机浏览器<br>手机上用浏览器打开后，可「添加到主屏幕」当 APP 用</footer>
+  <div class="card data-card">
+    <div class="data-title">💾 数据备份</div>
+    <div class="data-btns">
+      <button class="btn-mini" id="exportBtn" type="button">⬇ 导出备份</button>
+      <button class="btn-mini" id="importBtn" type="button">⬆ 导入备份</button>
+      <input type="file" id="importInput" accept="application/json,.json" hidden>
+    </div>
+    <div class="data-tip">换手机或担心数据丢失前，先「导出备份」保存好文件；换好设备后「导入备份」即可恢复</div>
+  </div>
+
+  <footer>点「日历」看每月 · 点「周」看每周 · 数据保存在本机浏览器</footer>
+</div>
+
+<!-- 编辑任务弹窗 -->
+<div class="modal-overlay" id="editModal" hidden>
+  <div class="modal">
+    <h3>✏️ 编辑任务</h3>
+    <div class="form-row">
+      <input type="text" id="editName" placeholder="工作内容">
+    </div>
+    <div class="form-row">
+      <input type="number" id="editAmount" placeholder="工作量" min="0" step="0.5">
+      <input type="text" id="editUnit" placeholder="单位（可选）">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="editCancel" type="button">取消</button>
+      <button class="btn-add" id="editSave" type="button">保存</button>
+    </div>
+  </div>
 </div>
 
 <script>
 (function(){
   'use strict';
   var STORAGE_KEY = 'worklog_data_v1';
+  var TPL_KEY = 'worklog_templates_v1';
 
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
   function fmtDate(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
@@ -196,38 +294,54 @@
     var d = parseDate(s);
     return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 星期' + weekdayCN(d.getDay());
   }
+  function startOfWeek(s){
+    var d = parseDate(s);
+    var dow = d.getDay();
+    var diff = (dow === 0) ? 6 : dow - 1;
+    d.setDate(d.getDate() - diff);
+    return fmtDate(d);
+  }
   function trimNum(n){ return Math.round(n * 100) / 100; }
   function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
-  function loadStore(){
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch(e){ return {}; }
+  function loadJSON(key){
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
   }
-  var store = loadStore();
-  function saveStore(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
-    catch(e){ alert('保存失败：浏览器可能禁止了本地存储'); }
+  function storeJSON(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch(e){ alert('保存失败：浏览器可能禁止了本地存储'); return false; }
   }
+
+  var store = loadJSON(STORAGE_KEY) || {};
+  function saveStore(){ storeJSON(STORAGE_KEY, store); }
   function tasksOf(date){
     if (!store[date]) store[date] = [];
     return store[date];
   }
 
+  var templates = loadJSON(TPL_KEY);
+  if (!templates || !Array.isArray(templates)) templates = [];
+  function saveTpl(){ storeJSON(TPL_KEY, templates); }
+
   var now = new Date();
   var currentDate = todayStr();
-  var viewMonth = { y: now.getFullYear(), m: now.getMonth() }; // m: 0-11
-  var view = 'month'; // 'month' | 'day'
+  var viewMonth = { y: now.getFullYear(), m: now.getMonth() };
+  var viewWeekStart = startOfWeek(todayStr());
+  var view = 'month';
+  var editId = null;
 
   var $ = function(id){ return document.getElementById(id); };
   var els = {
-    monthView: $('monthView'), dayView: $('dayView'),
-    tabMonth: $('tabMonth'), tabDay: $('tabDay'),
+    monthView: $('monthView'), weekView: $('weekView'), dayView: $('dayView'),
+    tabMonth: $('tabMonth'), tabWeek: $('tabWeek'), tabDay: $('tabDay'),
     monthLabel: $('monthLabel'), monthStats: $('monthStats'), calGrid: $('calGrid'),
+    weekLabel: $('weekLabel'), weekStats: $('weekStats'), weekGrid: $('weekGrid'),
     dateLabel: $('dateLabel'), todayBadge: $('todayBadge'),
-    statCount: $('statCount'), statWork: $('statWork'), bar: $('bar'),
-    taskList: $('taskList'), emptyState: $('emptyState')
+    statCount: $('statCount'), statWork: $('statWork'), statStreak: $('statStreak'), bar: $('bar'),
+    taskList: $('taskList'), emptyState: $('emptyState'),
+    tplList: $('tplList'),
+    editModal: $('editModal')
   };
 
   function dateStrOf(y, m, d){ return y + '-' + pad(m+1) + '-' + pad(d); }
@@ -240,6 +354,22 @@
     parts.push('完成 <span class="pct-val' + (pct >= 100 ? ' full' : '') + '">' + pct + '%</span>');
     if (t.amount > 0) parts.push('已做 ' + trimNum(t.amount * pct / 100) + (t.unit ? ' ' + t.unit : ''));
     return parts.join(' · ');
+  }
+
+  function calcStreak(){
+    var streak = 0;
+    var d = todayStr();
+    var first = true;
+    for (;;){
+      var anyDone = tasksOf(d).some(function(t){ return t.done; });
+      if (!anyDone){
+        if (first){ first = false; d = addDays(d, -1); continue; }
+        break;
+      }
+      streak++;
+      d = addDays(d, -1);
+    }
+    return streak;
   }
 
   function renderStats(){
@@ -268,6 +398,9 @@
     } else {
       els.statWork.style.display = 'none';
     }
+
+    var streak = calcStreak();
+    els.statStreak.textContent = streak > 0 ? '🔥 已连续打卡 ' + streak + ' 天' : '今天还没完成，打卡从今天开始吧';
   }
 
   function renderDayDate(){
@@ -285,20 +418,37 @@
       li.className = 'task' + (t.done ? ' done' : '');
       li.innerHTML =
         '<input type="checkbox" class="check" data-id="' + t.id + '"' + (t.done ? ' checked' : '') + '>' +
-        '<div class="task-info">' +
+        '<div class="task-info" data-id="' + t.id + '" title="点击编辑">' +
           '<div class="task-name">' + esc(t.name) + '</div>' +
           '<div class="task-meta">' + metaHTML(t) + '</div>' +
         '</div>' +
         '<div class="progress-ctl">' +
           '<input type="range" class="pct-range" data-id="' + t.id + '" min="0" max="100" step="1" value="' + pct + '">' +
         '</div>' +
+        '<button type="button" class="edit-btn" data-id="' + t.id + '" title="编辑">✎</button>' +
         '<button type="button" class="del-btn" data-id="' + t.id + '" title="删除">✕</button>';
       els.taskList.appendChild(li);
     });
   }
 
-  function renderDay(){ renderDayDate(); renderStats(); renderList(); }
+  function renderTpl(){
+    els.tplList.innerHTML = '';
+    if (!templates.length){
+      els.tplList.innerHTML = '<span class="tpl-hint">还没有常用任务～ 先填好上方内容，点「＋ 把上面内容存为常用」</span>';
+      return;
+    }
+    templates.forEach(function(tp, idx){
+      var label = tp.name + (tp.amount > 0 ? '（' + trimNum(tp.amount) + (tp.unit ? ' ' + tp.unit : '') + '）' : '');
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'tpl-chip';
+      chip.setAttribute('data-idx', idx);
+      chip.innerHTML = '<span>' + esc(label) + '</span><span class="tpl-del" data-idx="' + idx + '">✕</span>';
+      els.tplList.appendChild(chip);
+    });
+  }
 
+  function renderDay(){ renderDayDate(); renderStats(); renderList(); renderTpl(); }
   // ---------- 月历视图 ----------
   function dayCell(dateStr, num, isAdjacent){
     var tasks = tasksOf(dateStr);
@@ -342,19 +492,99 @@
     els.calGrid.innerHTML = html;
   }
 
-  function render(){
-    els.tabMonth.classList.toggle('active', view === 'month');
-    els.tabDay.classList.toggle('active', view === 'day');
-    els.monthView.hidden = (view !== 'month');
-    els.dayView.hidden = (view !== 'day');
-    if (view === 'month') renderMonth(); else renderDay();
+  // ---------- 周视图 ----------
+  function weekLabel(){
+    var s = parseDate(viewWeekStart);
+    var e = parseDate(addDays(viewWeekStart, 6));
+    var sameMonth = (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth());
+    var head = s.getFullYear() + '年' + (s.getMonth()+1) + '月' + s.getDate() + '日';
+    var tail = sameMonth ? (e.getDate() + '日') : ((e.getMonth()+1) + '月' + e.getDate() + '日');
+    return head + ' – ' + tail;
   }
 
-  // ---------- 操作 ----------
+  function weekDayCard(ds){
+    var tasks = tasksOf(ds);
+    var total = tasks.length;
+    var done = 0;
+    tasks.forEach(function(t){ if (t.done) done++; });
+    var d = parseDate(ds);
+    var pct = total ? Math.round(done / total * 100) : 0;
+    var cls = 'week-day';
+    if (total){ cls += (done === total) ? ' all' : ' partial'; }
+    if (ds === todayStr()) cls += ' today';
+    return '<button type="button" class="' + cls + '" data-date="' + ds + '">' +
+      '<span class="wd-name">周' + weekdayCN(d.getDay()) + '</span>' +
+      '<span class="wd-num">' + (d.getMonth()+1) + '/' + d.getDate() +
+        (ds === todayStr() ? '<span class="wd-today">今天</span>' : '') + '</span>' +
+      '<span class="wd-bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="wd-count">' + (total ? done + '/' + total : '—') + '</span>' +
+    '</button>';
+  }
+
+  function renderWeek(){
+    els.weekLabel.textContent = weekLabel();
+    var doneAll = 0, totalAll = 0, checkDays = 0, sumAll = 0, sumDone = 0;
+    var withAmount = [];
+    for (var i = 0; i < 7; i++){
+      var ds = addDays(viewWeekStart, i);
+      var tasks = tasksOf(ds);
+      var done = 0;
+      tasks.forEach(function(t){
+        if (t.done) done++;
+        if (t.amount > 0){
+          withAmount.push(t);
+          sumAll += t.amount;
+          sumDone += t.amount * (t.percent || 0) / 100;
+        }
+      });
+      totalAll += tasks.length;
+      doneAll += done;
+      if (done > 0) checkDays++;
+    }
+    var html = '本周完成 <b>' + doneAll + '</b> / <b>' + totalAll + '</b> 项 · 打卡 <b>' + checkDays + '</b> 天';
+    var units = {};
+    withAmount.forEach(function(t){ units[t.unit || ''] = true; });
+    if (withAmount.length && Object.keys(units).length <= 1){
+      var u = withAmount[0].unit ? ' ' + withAmount[0].unit : '';
+      html += ' · 工时 <b>' + trimNum(sumDone) + '</b> / ' + trimNum(sumAll) + u;
+    }
+    els.weekStats.innerHTML = html;
+
+    var grid = '';
+    for (var j = 0; j < 7; j++){
+      grid += weekDayCard(addDays(viewWeekStart, j));
+    }
+    els.weekGrid.innerHTML = grid;
+  }
+
+  // ---------- 渲染 ----------
+  function render(){
+    els.tabMonth.classList.toggle('active', view === 'month');
+    els.tabWeek.classList.toggle('active', view === 'week');
+    els.tabDay.classList.toggle('active', view === 'day');
+    els.monthView.hidden = (view !== 'month');
+    els.weekView.hidden = (view !== 'week');
+    els.dayView.hidden = (view !== 'day');
+    if (view === 'month') renderMonth();
+    else if (view === 'week') renderWeek();
+    else renderDay();
+  }
+
+  // ---------- 任务操作 ----------
   function findTask(id){
     var tasks = tasksOf(currentDate);
     for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return tasks[i];
     return null;
+  }
+
+  function pushTask(name, amount, unit){
+    tasksOf(currentDate).push({
+      id: Date.now() + '-' + Math.floor(Math.random() * 100000),
+      name: name, amount: amount, unit: unit,
+      percent: 0, done: false, createdAt: Date.now()
+    });
+    saveStore();
+    renderDay();
   }
 
   $('addForm').addEventListener('submit', function(e){
@@ -363,14 +593,7 @@
     if (!name){ $('nameInput').focus(); return; }
     var amount = parseFloat($('amountInput').value) || 0;
     var unit = $('unitInput').value.trim();
-    var tasks = tasksOf(currentDate);
-    tasks.push({
-      id: Date.now() + '-' + Math.floor(Math.random() * 100000),
-      name: name, amount: amount, unit: unit,
-      percent: 0, done: false, createdAt: Date.now()
-    });
-    saveStore();
-    renderDay();
+    pushTask(name, amount, unit);
     $('nameInput').value = '';
     $('amountInput').value = 1;
     $('unitInput').value = '';
@@ -415,15 +638,138 @@
 
   els.taskList.addEventListener('click', function(e){
     var target = e.target;
-    if (!target.classList.contains('del-btn')) return;
-    var id = target.dataset.id;
-    if (!confirm('确定删除这项任务吗？')) return;
-    var tasks = tasksOf(currentDate);
-    for (var i = 0; i < tasks.length; i++){
-      if (tasks[i].id === id){ tasks.splice(i, 1); break; }
+    if (target.classList.contains('del-btn')){
+      var id = target.dataset.id;
+      if (!confirm('确定删除这项任务吗？')) return;
+      var tasks = tasksOf(currentDate);
+      for (var i = 0; i < tasks.length; i++){
+        if (tasks[i].id === id){ tasks.splice(i, 1); break; }
+      }
+      saveStore();
+      renderDay();
+      return;
     }
+    if (target.classList.contains('edit-btn') || target.classList.contains('task-info')){
+      var tid = target.getAttribute('data-id');
+      var t = findTask(tid);
+      if (!t) return;
+      editId = tid;
+      $('editName').value = t.name;
+      $('editAmount').value = t.amount;
+      $('editUnit').value = t.unit;
+      els.editModal.hidden = false;
+    }
+  });
+
+  // 编辑弹窗
+  $('editCancel').addEventListener('click', function(){ els.editModal.hidden = true; });
+  els.editModal.addEventListener('click', function(e){ if (e.target === els.editModal) els.editModal.hidden = true; });
+  $('editSave').addEventListener('click', function(){
+    var t = findTask(editId);
+    if (!t){ els.editModal.hidden = true; return; }
+    var name = $('editName').value.trim();
+    if (!name){ $('editName').focus(); return; }
+    t.name = name;
+    t.amount = parseFloat($('editAmount').value) || 0;
+    t.unit = $('editUnit').value.trim();
     saveStore();
     renderDay();
+    els.editModal.hidden = true;
+  });
+
+  // 常用任务
+  $('saveTpl').addEventListener('click', function(){
+    var name = $('nameInput').value.trim();
+    if (!name){ $('nameInput').focus(); alert('请先在上方填写工作内容，再保存为常用任务'); return; }
+    var amount = parseFloat($('amountInput').value) || 0;
+    var unit = $('unitInput').value.trim();
+    var dup = templates.some(function(t){ return t.name === name && t.amount === amount && t.unit === unit; });
+    if (dup){ alert('这个常用任务已经存在了'); return; }
+    templates.push({ name: name, amount: amount, unit: unit });
+    saveTpl();
+    renderTpl();
+    alert('已保存为常用任务 ✅');
+  });
+
+  els.tplList.addEventListener('click', function(e){
+    var del = e.target.closest('.tpl-del');
+    if (del){
+      var idx = parseInt(del.getAttribute('data-idx'), 10);
+      if (!isNaN(idx) && templates[idx]) templates.splice(idx, 1);
+      saveTpl();
+      renderTpl();
+      return;
+    }
+    var chip = e.target.closest('.tpl-chip');
+    if (chip){
+      var ci = parseInt(chip.getAttribute('data-idx'), 10);
+      var tp = templates[ci];
+      if (tp) pushTask(tp.name, tp.amount || 0, tp.unit || '');
+    }
+  });
+
+  // 数据备份
+  $('exportBtn').addEventListener('click', function(){
+    var payload = {
+      app: 'worklog',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      templates: templates,
+      data: store
+    };
+    var json = JSON.stringify(payload, null, 2);
+    var blob = new Blob([json], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '工作打卡备份-' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  });
+
+  $('importBtn').addEventListener('click', function(){ $('importInput').click(); });
+  $('importInput').addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var obj = JSON.parse(reader.result);
+        var data = (obj && obj.data && typeof obj.data === 'object') ? obj.data : obj;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('bad');
+        var days = 0;
+        for (var k in data){
+          if (!Object.prototype.hasOwnProperty.call(data, k)) continue;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+          if (!Array.isArray(data[k])) continue;
+          if (!store[k]) store[k] = [];
+          data[k].forEach(function(t){
+            if (!t || typeof t !== 'object') return;
+            if (!t.id) t.id = Date.now() + '-' + Math.floor(Math.random() * 100000);
+            if (store[k].some(function(x){ return x.id === t.id; })) return;
+            store[k].push(t);
+          });
+          days++;
+        }
+        if (obj && Array.isArray(obj.templates)){
+          obj.templates.forEach(function(tp){
+            if (tp && tp.name && !templates.some(function(x){ return x.name === tp.name && x.amount === tp.amount && x.unit === tp.unit; })){
+              templates.push({ name: tp.name, amount: tp.amount || 0, unit: tp.unit || '' });
+            }
+          });
+          saveTpl();
+        }
+        saveStore();
+        render();
+        alert('导入成功，共合并 ' + days + ' 天的数据 ✅');
+      } catch(err){
+        alert('导入失败：文件格式不对或已损坏');
+      }
+    };
+    reader.readAsText(file);
+    $('importInput').value = '';
   });
 
   // ---------- 导航 ----------
@@ -431,12 +777,18 @@
     currentDate = ds;
     var p = parseDate(ds);
     viewMonth = { y: p.getFullYear(), m: p.getMonth() };
+    viewWeekStart = startOfWeek(ds);
     view = 'day';
     render();
   }
 
   els.calGrid.addEventListener('click', function(e){
     var btn = e.target.closest('.cal-day');
+    if (btn) openDay(btn.getAttribute('data-date'));
+  });
+
+  els.weekGrid.addEventListener('click', function(e){
+    var btn = e.target.closest('.week-day');
     if (btn) openDay(btn.getAttribute('data-date'));
   });
 
@@ -451,10 +803,18 @@
     renderMonth();
   });
 
+  $('prevWeek').addEventListener('click', function(){ viewWeekStart = addDays(viewWeekStart, -7); renderWeek(); });
+  $('nextWeek').addEventListener('click', function(){ viewWeekStart = addDays(viewWeekStart, 7); renderWeek(); });
+
   els.tabMonth.addEventListener('click', function(){
     view = 'month';
     var p = parseDate(currentDate);
     viewMonth = { y: p.getFullYear(), m: p.getMonth() };
+    render();
+  });
+  els.tabWeek.addEventListener('click', function(){
+    view = 'week';
+    viewWeekStart = startOfWeek(currentDate);
     render();
   });
   els.tabDay.addEventListener('click', function(){
@@ -466,6 +826,7 @@
   $('prevDay').addEventListener('click', function(){ currentDate = addDays(currentDate, -1); renderDay(); });
   $('nextDay').addEventListener('click', function(){ currentDate = addDays(currentDate, 1); renderDay(); });
   els.dateLabel.addEventListener('dblclick', function(){ currentDate = todayStr(); renderDay(); });
+  els.weekLabel.addEventListener('dblclick', function(){ viewWeekStart = startOfWeek(todayStr()); renderWeek(); });
 
   // ---------- PWA 离线支持 ----------
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
